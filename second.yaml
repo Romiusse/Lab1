@@ -1,0 +1,218 @@
+openapi: 3.0.0
+info:
+  title: City Route Service API
+  description: |-
+    REST API for calculating routes between cities.
+    
+    This service interacts with the City service API to retrieve city information 
+    and calculate routes between cities based on their coordinates.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Development server
+
+tags:
+  - name: Route Operations
+    description: Operations for calculating routes between cities
+
+paths:
+  /route/calculate/length/{id1}/{id2}:
+    get:
+      tags:
+        - Route Operations
+      summary: Calculate route length between two cities
+      description: |-
+        Calculates the length of a route from the city with id=id1 to the city with id=id2.
+        The length is calculated based on the Euclidean distance between the cities' coordinates.
+        
+        This operation calls the City service API to retrieve information about the cities.
+      parameters:
+        - name: id1
+          in: path
+          description: ID of the origin city
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - name: id2
+          in: path
+          description: ID of the destination city
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Route length calculated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteLength'
+        '404':
+          description: One or both cities not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error communicating with City service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /route/calculate/between-oldest-and-newest:
+    get:
+      tags:
+        - Route Operations
+      summary: Calculate route between oldest and newest cities
+      description: |-
+        Calculates the length of a route between the city founded earlier than all others
+        and the city founded later than all others, based on creationDate field.
+        
+        This operation calls the City service API to retrieve information about the cities,
+        sorts them by creation date, and calculates the distance between the oldest and newest.
+      responses:
+        '200':
+          description: Route calculated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RouteDetails'
+        '404':
+          description: Unable to find oldest and/or newest cities (less than 2 cities exist)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error communicating with City service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    City:
+      type: object
+      description: City data retrieved from the City service
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Unique identifier for the city
+        name:
+          type: string
+          description: Name of the city
+        coordinates:
+          $ref: '#/components/schemas/Coordinates'
+        creationDate:
+          type: string
+          format: date
+          description: Date when the city was created in the system
+        area:
+          type: integer
+          format: int64
+          description: Area of the city in square kilometers
+        population:
+          type: integer
+          format: int64
+          description: Population of the city
+        metersAboveSeaLevel:
+          type: number
+          format: double
+          description: Height above sea level in meters
+        timezone:
+          type: number
+          format: double
+          description: Timezone offset
+        capital:
+          type: boolean
+          description: Whether the city is a capital
+        climate:
+          type: string
+          enum: [MONSOON, TROPICAL_SAVANNA, HUMIDSUBTROPICAL, HUMIDCONTINENTAL, DESERT]
+          description: Climate type of the city
+        governor:
+          $ref: '#/components/schemas/Human'
+    
+    Coordinates:
+      type: object
+      properties:
+        x:
+          type: integer
+          format: int64
+          description: X coordinate
+        y:
+          type: number
+          format: double
+          description: Y coordinate
+    
+    Human:
+      type: object
+      properties:
+        birthday:
+          type: string
+          format: date-time
+          description: Birthday of the governor in ISO-8601 format
+    
+    RouteLength:
+      type: object
+      properties:
+        originCityId:
+          type: integer
+          format: int64
+          description: ID of the origin city
+        originCityName:
+          type: string
+          description: Name of the origin city
+        destinationCityId:
+          type: integer
+          format: int64
+          description: ID of the destination city
+        destinationCityName:
+          type: string
+          description: Name of the destination city
+        distance:
+          type: number
+          format: double
+          description: The calculated distance between cities
+        unit:
+          type: string
+          description: Unit of measurement for distance
+          example: "km"
+    
+    RouteDetails:
+      type: object
+      properties:
+        oldestCity:
+          $ref: '#/components/schemas/City'
+        newestCity:
+          $ref: '#/components/schemas/City'
+        distance:
+          type: number
+          format: double
+          description: The calculated distance between the oldest and newest cities
+        unit:
+          type: string
+          description: Unit of measurement for distance
+          example: "km"
+    
+    Error:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string

@@ -1,0 +1,517 @@
+openapi: 3.0.0
+info:
+  title: City Collection Management API
+  description: |-
+    REST API for managing a collection of City objects.
+    
+    The API provides two sets of endpoints:
+    - Basic CRUD operations (create, read, update, delete)
+    - Special operations specific to City collection analysis
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080/api/v1
+
+tags:
+  - name: Basic Operations
+    description: Standard CRUD operations for managing City objects
+  - name: Special Operations
+    description: Additional specialized operations for City collection analysis
+
+paths:
+  #
+  # BASIC OPERATIONS
+  #
+  /cities:
+    get:
+      tags:
+        - Basic Operations
+      summary: Retrieve a list of cities with optional sorting, filtering and pagination
+      description: Returns an array of City objects with support for sorting, filtering and pagination
+      parameters:
+        - name: page
+          in: query
+          description: Page number for pagination
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: size
+          in: query
+          description: Number of items per page
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+        - name: sort
+          in: query
+          description: Sorting criteria in the format - field,direction. Example - name,asc
+          schema:
+            type: string
+        - name: name
+          in: query
+          description: Filter by city name
+          schema:
+            type: string
+        - name: minArea
+          in: query
+          description: Filter by minimum area
+          schema:
+            type: number
+            format: int64
+            minimum: 0
+        - name: maxArea
+          in: query
+          description: Filter by maximum area
+          schema:
+            type: number
+            format: int64
+        - name: minPopulation
+          in: query
+          description: Filter by minimum population
+          schema:
+            type: number
+            format: int64
+            minimum: 0
+        - name: maxPopulation
+          in: query
+          description: Filter by maximum population
+          schema:
+            type: number
+            format: int64
+        - name: minMetersAboveSeaLevel
+          in: query
+          description: Filter by minimum meters above sea level
+          schema:
+            type: number
+            format: double
+        - name: maxMetersAboveSeaLevel
+          in: query
+          description: Filter by maximum meters above sea level
+          schema:
+            type: number
+            format: double
+        - name: minTimezone
+          in: query
+          description: Filter by minimum timezone
+          schema:
+            type: number
+            format: double
+            minimum: -13
+        - name: maxTimezone
+          in: query
+          description: Filter by maximum timezone
+          schema:
+            type: number
+            format: double
+            maximum: 15
+        - name: capital
+          in: query
+          description: Filter by capital status
+          schema:
+            type: boolean
+        - name: climate
+          in: query
+          description: Filter by climate
+          schema:
+            type: string
+            enum: [MONSOON, TROPICAL_SAVANNA, HUMIDSUBTROPICAL, HUMIDCONTINENTAL, DESERT]
+      responses:
+        '200':
+          description: A paginated array of City objects
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/City'
+                  totalElements:
+                    type: integer
+                  totalPages:
+                    type: integer
+                  currentPage:
+                    type: integer
+                  size:
+                    type: integer
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      tags:
+        - Basic Operations
+      summary: Add a new city
+      description: Creates a new City object in the collection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CityRequest'
+      responses:
+        '201':
+          description: City created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/City'
+        '400':
+          description: Invalid city data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /cities/{id}:
+    get:
+      tags:
+        - Basic Operations
+      summary: Get a city by ID
+      description: Returns a single City object by its ID
+      parameters:
+        - name: id
+          in: path
+          description: ID of the city to retrieve
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: City found and returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/City'
+        '404':
+          description: City not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+                
+    put:
+      tags:
+        - Basic Operations
+      summary: Update a city
+      description: Updates an existing City object
+      parameters:
+        - name: id
+          in: path
+          description: ID of the city to update
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CityRequest'
+      responses:
+        '200':
+          description: City updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/City'
+        '400':
+          description: Invalid city data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: City not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+                
+    delete:
+      tags:
+        - Basic Operations
+      summary: Delete a city
+      description: Deletes a City object by its ID
+      parameters:
+        - name: id
+          in: path
+          description: ID of the city to delete
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '204':
+          description: City deleted successfully
+        '404':
+          description: City not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  #
+  # SPECIAL OPERATIONS
+  #
+  /cities/average-meters-above-sea-level:
+    get:
+      tags:
+        - Special Operations
+      summary: Calculate average meters above sea level
+      description: Returns the average value of metersAboveSeaLevel for all cities
+      responses:
+        '200':
+          description: Average calculated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  average:
+                    type: number
+                    format: double
+
+  /cities/count-by-governor-less-than:
+    get:
+      tags:
+        - Special Operations
+      summary: Count cities with governor birthday less than specified date
+      description: Returns the number of cities where governor's birthday is less than the provided date
+      parameters:
+        - name: date
+          in: query
+          description: Reference date in ISO-8601 format (e.g. 2000-01-01T12:00:00Z)
+          required: true
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Count calculated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                    format: int64
+        '400':
+          description: Invalid date format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /cities/by-governor-less-than:
+    get:
+      tags:
+        - Special Operations
+      summary: Get cities with governor birthday less than specified date
+      description: Returns an array of cities where governor's birthday is less than the provided date
+      parameters:
+        - name: date
+          in: query
+          description: Reference date in ISO-8601 format (e.g. 2000-01-01T12:00:00Z)
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: page
+          in: query
+          description: Page number for pagination
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: size
+          in: query
+          description: Number of items per page
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Cities retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/City'
+                  totalElements:
+                    type: integer
+                  totalPages:
+                    type: integer
+                  currentPage:
+                    type: integer
+                  size:
+                    type: integer
+        '400':
+          description: Invalid date format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    City:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Unique identifier for the city (auto-generated)
+          readOnly: true
+        name:
+          type: string
+          description: Name of the city
+        coordinates:
+          $ref: '#/components/schemas/Coordinates'
+        creationDate:
+          type: string
+          format: date
+          description: Date when the city was created in the system (auto-generated)
+          readOnly: true
+        area:
+          type: integer
+          format: int64
+          description: Area of the city in square kilometers
+          minimum: 1
+        population:
+          type: integer
+          format: int64
+          description: Population of the city
+          minimum: 1
+        metersAboveSeaLevel:
+          type: number
+          format: double
+          description: Height above sea level in meters
+        timezone:
+          type: number
+          format: double
+          description: Timezone offset
+          minimum: -13
+          maximum: 15
+        capital:
+          type: boolean
+          description: Whether the city is a capital
+        climate:
+          type: string
+          enum: [MONSOON, TROPICAL_SAVANNA, HUMIDSUBTROPICAL, HUMIDCONTINENTAL, DESERT]
+          description: Climate type of the city
+        governor:
+          $ref: '#/components/schemas/Human'
+      required:
+        - id
+        - name
+        - coordinates
+        - creationDate
+        - area
+        - population
+        - timezone
+        - climate
+        - governor
+    
+    CityRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the city
+          minLength: 1
+        coordinates:
+          $ref: '#/components/schemas/Coordinates'
+        area:
+          type: integer
+          format: int64
+          description: Area of the city in square kilometers
+          minimum: 1
+        population:
+          type: integer
+          format: int64
+          description: Population of the city
+          minimum: 1
+        metersAboveSeaLevel:
+          type: number
+          format: double
+          description: Height above sea level in meters
+        timezone:
+          type: number
+          format: double
+          description: Timezone offset
+          minimum: -13
+          maximum: 15
+        capital:
+          type: boolean
+          description: Whether the city is a capital
+        climate:
+          type: string
+          enum: [MONSOON, TROPICAL_SAVANNA, HUMIDSUBTROPICAL, HUMIDCONTINENTAL, DESERT]
+          description: Climate type of the city
+        governor:
+          $ref: '#/components/schemas/Human'
+      required:
+        - name
+        - coordinates
+        - area
+        - population
+        - timezone
+        - climate
+        - governor
+    
+    Coordinates:
+      type: object
+      properties:
+        x:
+          type: integer
+          format: int64
+          description: X coordinate
+        y:
+          type: number
+          format: double
+          description: Y coordinate
+      required:
+        - x
+        - y
+    
+    Human:
+      type: object
+      properties:
+        birthday:
+          type: string
+          format: date-time
+          description: Birthday of the governor in ISO-8601 format
+    
+    Error:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
