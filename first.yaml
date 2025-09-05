@@ -4,13 +4,12 @@ info:
   description: |-
     REST API for managing a collection of City objects.
     
-    The API provides two sets of endpoints:
-    - Basic CRUD operations (create, read, update, delete)
-    - Special operations specific to City collection analysis
+    This API provides comprehensive error handling with detailed error messages to help diagnose problems.
   version: 1.0.0
 
 servers:
   - url: http://localhost:8080/api/v1
+    description: Development server
 
 tags:
   - name: Basic Operations
@@ -137,12 +136,123 @@ paths:
                     type: integer
                   size:
                     type: integer
+              example:
+                content:
+                  - id: 1
+                    name: "Moscow"
+                    coordinates:
+                      x: 55
+                      y: 37.6
+                    creationDate: "2022-01-15"
+                    area: 2561
+                    population: 12635466
+                    metersAboveSeaLevel: 147.5
+                    timezone: 3.0
+                    capital: true
+                    climate: "HUMIDCONTINENTAL"
+                    governor:
+                      birthday: "1967-10-21T00:00:00Z"
+                  - id: 2
+                    name: "Saint Petersburg"
+                    coordinates:
+                      x: 59
+                      y: 30.3
+                    creationDate: "2022-01-16"
+                    area: 1439
+                    population: 5383890
+                    metersAboveSeaLevel: 3.0
+                    timezone: 3.0
+                    capital: false
+                    climate: "HUMIDCONTINENTAL"
+                    governor:
+                      birthday: "1956-02-14T00:00:00Z"
+                totalElements: 2
+                totalPages: 1
+                currentPage: 0
+                size: 20
         '400':
           description: Invalid request parameters
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+              examples:
+                invalidPaginationParams:
+                  summary: Invalid pagination parameters
+                  value:
+                    timestamp: "2023-10-20T15:12:33.123Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Page size must be between 1 and 100"
+                    path: "/api/v1/cities?size=101"
+                invalidSortField:
+                  summary: Invalid sort field
+                  value:
+                    timestamp: "2023-10-20T15:13:45.987Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Unknown field: 'populationCount'. Available fields are: [id, name, area, population, metersAboveSeaLevel, timezone, capital, climate, creationDate]"
+                    path: "/api/v1/cities?sort=populationCount,desc"
+                invalidFilterValue:
+                  summary: Invalid filter value
+                  value:
+                    timestamp: "2023-10-20T15:14:20.456Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Invalid timezone filter: value must be between -13 and 15"
+                    path: "/api/v1/cities?minTimezone=16"
+                malformedRequest:
+                  summary: Malformed request
+                  value:
+                    timestamp: "2023-10-20T15:15:10.789Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Failed to convert value 'abc' to type 'Long'"
+                    path: "/api/v1/cities?minPopulation=abc"
+                unsupportedFilterCombination:
+                  summary: Unsupported filter combination
+                  value:
+                    timestamp: "2023-10-20T15:16:05.321Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Inconsistent filter: minPopulation (100000) cannot be greater than maxPopulation (50000)"
+                    path: "/api/v1/cities?minPopulation=100000&maxPopulation=50000"
+        '401':
+          description: Unauthorized - authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:17:33.123Z"
+                status: 401
+                error: "Unauthorized"
+                message: "Full authentication is required to access this resource"
+                path: "/api/v1/cities"
+        '403':
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:18:44.456Z"
+                status: 403
+                error: "Forbidden"
+                message: "Access denied: user does not have the required role to access this resource"
+                path: "/api/v1/cities"
+        '429':
+          description: Too Many Requests - rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:19:22.789Z"
+                status: 429
+                error: "Too Many Requests"
+                message: "Rate limit exceeded: maximum 100 requests per minute allowed. Try again in 37 seconds."
+                path: "/api/v1/cities"
 
     post:
       tags:
@@ -155,6 +265,19 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CityRequest'
+            example:
+              name: "Tokyo"
+              coordinates:
+                x: 35
+                y: 139.7
+              area: 2194
+              population: 13960000
+              metersAboveSeaLevel: 40.0
+              timezone: 9.0
+              capital: true
+              climate: "HUMIDSUBTROPICAL"
+              governor:
+                birthday: "1972-07-08T00:00:00Z"
       responses:
         '201':
           description: City created successfully
@@ -162,12 +285,116 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/City'
+              example:
+                id: 3
+                name: "Tokyo"
+                coordinates:
+                  x: 35
+                  y: 139.7
+                creationDate: "2023-10-20"
+                area: 2194
+                population: 13960000
+                metersAboveSeaLevel: 40.0
+                timezone: 9.0
+                capital: true
+                climate: "HUMIDSUBTROPICAL"
+                governor:
+                  birthday: "1972-07-08T00:00:00Z"
         '400':
           description: Invalid city data
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+              examples:
+                missingRequiredField:
+                  summary: Missing required field
+                  value:
+                    timestamp: "2023-10-20T15:22:33.123Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Field 'name' must not be null or empty"
+                    path: "/api/v1/cities"
+                invalidAreaValue:
+                  summary: Invalid area value
+                  value:
+                    timestamp: "2023-10-20T15:23:15.456Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Field 'area' must be greater than 0"
+                    path: "/api/v1/cities"
+                invalidTimezoneRange:
+                  summary: Invalid timezone range
+                  value:
+                    timestamp: "2023-10-20T15:24:07.789Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Field 'timezone' must be between -13 and 15"
+                    path: "/api/v1/cities"
+                invalidClimateValue:
+                  summary: Invalid climate value
+                  value:
+                    timestamp: "2023-10-20T15:25:12.321Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Field 'climate' must be one of [MONSOON, TROPICAL_SAVANNA, HUMIDSUBTROPICAL, HUMIDCONTINENTAL, DESERT]"
+                    path: "/api/v1/cities"
+                malformedJson:
+                  summary: Malformed JSON
+                  value:
+                    timestamp: "2023-10-20T15:26:22.654Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Malformed JSON request: Unexpected character ('}' (code 125)): expected a value at line 7 column 3"
+                    path: "/api/v1/cities"
+        '401':
+          description: Unauthorized - authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:27:33.123Z"
+                status: 401
+                error: "Unauthorized"
+                message: "Authentication token is missing or invalid"
+                path: "/api/v1/cities"
+        '403':
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:28:44.456Z"
+                status: 403
+                error: "Forbidden"
+                message: "User does not have permission to create cities"
+                path: "/api/v1/cities"
+        '409':
+          description: Conflict - resource already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:29:55.789Z"
+                status: 409
+                error: "Conflict"
+                message: "A city with name 'Tokyo' already exists in the database"
+                path: "/api/v1/cities"
+        '500':
+          description: Internal Server Error - unexpected condition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:30:11.321Z"
+                status: 500
+                error: "Internal Server Error"
+                message: "Database connection error: Connection refused. Please try again later."
+                path: "/api/v1/cities"
 
   /cities/{id}:
     get:
@@ -191,14 +418,83 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/City'
+              example:
+                id: 1
+                name: "Moscow"
+                coordinates:
+                  x: 55
+                  y: 37.6
+                creationDate: "2022-01-15"
+                area: 2561
+                population: 12635466
+                metersAboveSeaLevel: 147.5
+                timezone: 3.0
+                capital: true
+                climate: "HUMIDCONTINENTAL"
+                governor:
+                  birthday: "1967-10-21T00:00:00Z"
+        '400':
+          description: Invalid ID format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:31:33.123Z"
+                status: 400
+                error: "Bad Request"
+                message: "ID must be a positive integer"
+                path: "/api/v1/cities/-1"
+        '401':
+          description: Unauthorized - authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:32:44.456Z"
+                status: 401
+                error: "Unauthorized"
+                message: "Authentication credentials are required to access this resource"
+                path: "/api/v1/cities/1"
+        '403':
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:33:55.789Z"
+                status: 403
+                error: "Forbidden"
+                message: "User does not have permission to view this city"
+                path: "/api/v1/cities/1"
         '404':
           description: City not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:34:11.321Z"
+                status: 404
+                error: "Not Found"
+                message: "City with ID 999 not found"
+                path: "/api/v1/cities/999"
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:35:22.654Z"
+                status: 500
+                error: "Internal Server Error"
+                message: "Failed to retrieve city data due to database error: deadlock detected"
+                path: "/api/v1/cities/1"
                 
-    put:
+    patch:
       tags:
         - Basic Operations
       summary: Update a city
@@ -218,6 +514,19 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CityRequest'
+            example:
+              name: "Moscow"
+              coordinates:
+                x: 55
+                y: 37.6
+              area: 2561
+              population: 12800000
+              metersAboveSeaLevel: 147.5
+              timezone: 3.0
+              capital: true
+              climate: "HUMIDCONTINENTAL"
+              governor:
+                birthday: "1967-10-21T00:00:00Z"
       responses:
         '200':
           description: City updated successfully
@@ -225,18 +534,116 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/City'
+              example:
+                id: 1
+                name: "Moscow"
+                coordinates:
+                  x: 55
+                  y: 37.6
+                creationDate: "2022-01-15"
+                area: 2561
+                population: 12800000
+                metersAboveSeaLevel: 147.5
+                timezone: 3.0
+                capital: true
+                climate: "HUMIDCONTINENTAL"
+                governor:
+                  birthday: "1967-10-21T00:00:00Z"
         '400':
           description: Invalid city data
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+              examples:
+                invalidPopulation:
+                  summary: Invalid population value
+                  value:
+                    timestamp: "2023-10-20T15:36:33.123Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Field 'population' must be greater than 0"
+                    path: "/api/v1/cities/1"
+                invalidCoordinates:
+                  summary: Missing coordinates
+                  value:
+                    timestamp: "2023-10-20T15:37:15.456Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Field 'coordinates' must not be null"
+                    path: "/api/v1/cities/1"
+                missingName:
+                  summary: Missing name field
+                  value:
+                    timestamp: "2023-10-20T15:38:07.789Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Field 'name' must not be null or empty"
+                    path: "/api/v1/cities/1"
+                malformedRequestBody:
+                  summary: Malformed request body
+                  value:
+                    timestamp: "2023-10-20T15:39:12.321Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Request body is not valid JSON"
+                    path: "/api/v1/cities/1"
+                invalidIdFormat:
+                  summary: Invalid ID format
+                  value:
+                    timestamp: "2023-10-20T15:40:22.654Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "City ID must be a positive integer"
+                    path: "/api/v1/cities/abc"
+        '401':
+          description: Unauthorized - authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:41:33.123Z"
+                status: 401
+                error: "Unauthorized"
+                message: "Invalid authentication token"
+                path: "/api/v1/cities/1"
+        '403':
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:42:44.456Z"
+                status: 403
+                error: "Forbidden"
+                message: "User does not have permission to update this city"
+                path: "/api/v1/cities/1"
         '404':
           description: City not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:43:55.789Z"
+                status: 404
+                error: "Not Found"
+                message: "City with ID 999 not found"
+                path: "/api/v1/cities/999"
+        '409':
+          description: Conflict with existing resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:44:11.321Z"
+                status: 409
+                error: "Conflict"
+                message: "Cannot update: another city with name 'Moscow' already exists"
+                path: "/api/v1/cities/1"
                 
     delete:
       tags:
@@ -255,12 +662,54 @@ paths:
       responses:
         '204':
           description: City deleted successfully
+        '400':
+          description: Invalid ID format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:45:33.123Z"
+                status: 400
+                error: "Bad Request"
+                message: "City ID must be a positive integer"
+                path: "/api/v1/cities/0"
+        '401':
+          description: Unauthorized - authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:46:44.456Z"
+                status: 401
+                error: "Unauthorized"
+                message: "Authentication token expired"
+                path: "/api/v1/cities/1"
+        '403':
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:47:55.789Z"
+                status: 403
+                error: "Forbidden"
+                message: "User does not have admin rights required to delete cities"
+                path: "/api/v1/cities/1"
         '404':
           description: City not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:48:11.321Z"
+                status: 404
+                error: "Not Found"
+                message: "City with ID 999 not found"
+                path: "/api/v1/cities/999"
 
   #
   # SPECIAL OPERATIONS
@@ -282,6 +731,56 @@ paths:
                   average:
                     type: number
                     format: double
+              example:
+                average: 75.25
+        '204':
+          description: Average not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  average:
+                    type: number
+                    format: double
+              example:
+                average: 0
+        '401':
+          description: Unauthorized - authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:50:33.123Z"
+                status: 401
+                error: "Unauthorized"
+                message: "Authentication required to access this resource"
+                path: "/api/v1/cities/average-meters-above-sea-level"
+        '403':
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:51:44.456Z"
+                status: 403
+                error: "Forbidden"
+                message: "User does not have permission to access statistical data"
+                path: "/api/v1/cities/average-meters-above-sea-level"
+        '404':
+          description: No data available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:52:55.789Z"
+                status: 404
+                error: "Not Found"
+                message: "No cities found in database"
+                path: "/api/v1/cities/average-meters-above-sea-level"
 
   /cities/count-by-governor-less-than:
     get:
@@ -308,12 +807,79 @@ paths:
                   count:
                     type: integer
                     format: int64
+              example:
+                count: 2
         '400':
           description: Invalid date format
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+              examples:
+                invalidDateFormat:
+                  summary: Invalid date format
+                  value:
+                    timestamp: "2023-10-20T15:55:33.123Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Invalid date format: '2000-13-01'. Expected format: 'yyyy-MM-dd'T'HH:mm:ss'Z'"
+                    path: "/api/v1/cities/count-by-governor-less-than?date=2000-13-01"
+                missingParameter:
+                  summary: Missing required parameter
+                  value:
+                    timestamp: "2023-10-20T15:56:15.456Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Required request parameter 'date' is not present"
+                    path: "/api/v1/cities/count-by-governor-less-than"
+                invalidTimezone:
+                  summary: Invalid timezone specification
+                  value:
+                    timestamp: "2023-10-20T15:57:07.789Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Invalid timezone in date: '2000-01-01T12:00:00+99:00'"
+                    path: "/api/v1/cities/count-by-governor-less-than?date=2000-01-01T12:00:00+99:00"
+                futureDate:
+                  summary: Future date not allowed
+                  value:
+                    timestamp: "2023-10-20T15:58:12.321Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Date cannot be in the future"
+                    path: "/api/v1/cities/count-by-governor-less-than?date=2030-01-01T12:00:00Z"
+                malformedDate:
+                  summary: Malformed date
+                  value:
+                    timestamp: "2023-10-20T15:59:22.654Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Failed to parse date: 'not-a-date'"
+                    path: "/api/v1/cities/count-by-governor-less-than?date=not-a-date"
+        '401':
+          description: Unauthorized - authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T16:00:33.123Z"
+                status: 401
+                error: "Unauthorized"
+                message: "Invalid or missing API key"
+                path: "/api/v1/cities/count-by-governor-less-than"
+        '403':
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T16:01:44.456Z"
+                status: 403
+                error: "Forbidden"
+                message: "Your subscription plan does not include access to statistical queries"
+                path: "/api/v1/cities/count-by-governor-less-than"
 
   /cities/by-governor-less-than:
     get:
@@ -364,12 +930,123 @@ paths:
                     type: integer
                   size:
                     type: integer
+              example:
+                content:
+                  - id: 1
+                    name: "Moscow"
+                    coordinates:
+                      x: 55
+                      y: 37.6
+                    creationDate: "2022-01-15"
+                    area: 2561
+                    population: 12635466
+                    metersAboveSeaLevel: 147.5
+                    timezone: 3.0
+                    capital: true
+                    climate: "HUMIDCONTINENTAL"
+                    governor:
+                      birthday: "1967-10-21T00:00:00Z"
+                  - id: 2
+                    name: "Saint Petersburg"
+                    coordinates:
+                      x: 59
+                      y: 30.3
+                    creationDate: "2022-01-16"
+                    area: 1439
+                    population: 5383890
+                    metersAboveSeaLevel: 3.0
+                    timezone: 3.0
+                    capital: false
+                    climate: "HUMIDCONTINENTAL"
+                    governor:
+                      birthday: "1956-02-14T00:00:00Z"
+                totalElements: 2
+                totalPages: 1
+                currentPage: 0
+                size: 20
         '400':
           description: Invalid date format
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+              examples:
+                invalidDateFormat:
+                  summary: Invalid date format
+                  value:
+                    timestamp: "2023-10-20T16:04:33.123Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Date must be in ISO-8601 format: 'yyyy-MM-dd'T'HH:mm:ss'Z'"
+                    path: "/api/v1/cities/by-governor-less-than?date=01/01/2000"
+                missingRequiredParameter:
+                  summary: Missing required date parameter
+                  value:
+                    timestamp: "2023-10-20T16:05:15.456Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Required request parameter 'date' is not present"
+                    path: "/api/v1/cities/by-governor-less-than"
+                invalidPaginationValue:
+                  summary: Invalid pagination value
+                  value:
+                    timestamp: "2023-10-20T16:06:07.789Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Page size must be between 1 and 100"
+                    path: "/api/v1/cities/by-governor-less-than?date=2000-01-01T12:00:00Z&size=500"
+                negativePageNumber:
+                  summary: Negative page number
+                  value:
+                    timestamp: "2023-10-20T16:07:12.321Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Page number must not be negative"
+                    path: "/api/v1/cities/by-governor-less-than?date=2000-01-01T12:00:00Z&page=-1"
+                dateParseException:
+                  summary: Date parse exception
+                  value:
+                    timestamp: "2023-10-20T16:08:22.654Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Could not parse date: Text '2000-02-30T12:00:00Z' could not be parsed: Invalid date 'February 30'"
+                    path: "/api/v1/cities/by-governor-less-than?date=2000-02-30T12:00:00Z"
+        '401':
+          description: Unauthorized - authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T16:09:33.123Z"
+                status: 401
+                error: "Unauthorized"
+                message: "Session has expired. Please log in again."
+                path: "/api/v1/cities/by-governor-less-than"
+        '403':
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T16:10:44.456Z"
+                status: 403
+                error: "Forbidden"
+                message: "Access denied: User does not have permission to query governor data"
+                path: "/api/v1/cities/by-governor-less-than"
+        '404':
+          description: No matching cities found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T16:11:55.789Z"
+                status: 404
+                error: "Not Found"
+                message: "No cities found with governors born before 1950-01-01T00:00:00Z"
+                path: "/api/v1/cities/by-governor-less-than?date=1950-01-01T00:00:00Z"
 
 components:
   schemas:
@@ -416,7 +1093,6 @@ components:
           description: Whether the city is a capital
         climate:
           type: string
-          enum: [MONSOON, TROPICAL_SAVANNA, HUMIDSUBTROPICAL, HUMIDCONTINENTAL, DESERT]
           description: Climate type of the city
         governor:
           $ref: '#/components/schemas/Human'
@@ -507,11 +1183,22 @@ components:
         timestamp:
           type: string
           format: date-time
+          description: Time when the error occurred
         status:
           type: integer
+          description: HTTP status code
         error:
           type: string
+          description: Error type
         message:
           type: string
+          description: Detailed error message
         path:
           type: string
+          description: Request path that generated the error
+      required:
+        - timestamp
+        - status
+        - error
+        - message
+        - path

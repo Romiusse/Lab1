@@ -6,6 +6,8 @@ info:
     
     This service interacts with the City service API to retrieve city information 
     and calculate routes between cities based on their coordinates.
+    
+    The API provides comprehensive error handling with detailed error messages to help diagnose problems.
   version: 1.0.0
 
 servers:
@@ -51,18 +53,73 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RouteLength'
-        '404':
-          description: One or both cities not found
+              example:
+                originCityId: 1
+                originCityName: "Moscow"
+                destinationCityId: 2
+                destinationCityName: "Saint Petersburg"
+                distance: 636.78
+                unit: "km"
+        '400':
+          description: Invalid request parameters
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '500':
-          description: Error communicating with City service
+              example:
+                timestamp: "2023-10-20T16:15:33.123Z"
+                status: 400
+                error: "Bad Request"
+                message: "Origin city ID must be a positive integer"
+                path: "/api/v1/route/calculate/length/0/2"
+        '401':
+          description: Unauthorized - authentication required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T16:20:33.123Z"
+                status: 401
+                error: "Unauthorized"
+                message: "Authentication token is missing or invalid"
+                path: "/api/v1/route/calculate/length/1/2"
+        '403':
+          description: Forbidden - insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T16:21:44.456Z"
+                status: 403
+                error: "Forbidden"
+                message: "You do not have permission to calculate routes. Please upgrade your subscription."
+                path: "/api/v1/route/calculate/length/1/2"
+        '429':
+          description: Too Many Requests - rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:19:22.789Z"
+                status: 429
+                error: "Too Many Requests"
+                message: "Rate limit exceeded: maximum 100 requests per minute allowed. Try again in 37 seconds."
+                path: "/api/v1/route/calculate/length/1/2"
+        '451':
+          description: Unavailable For Legal Reasons
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T16:28:11.321Z"
+                status: 451
+                error: "Unavailable For Legal Reasons"
+                message: "Route calculation through internationally disputed territory is disabled due to ongoing diplomatic negotiations. Status will be updated following UN resolution #2023/42."
+                path: "/api/v1/route/calculate/length/1/2"
 
   /route/calculate/between-oldest-and-newest:
     get:
@@ -82,18 +139,87 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RouteDetails'
-        '404':
-          description: Unable to find oldest and/or newest cities (less than 2 cities exist)
+              example:
+                oldestCity:
+                  id: 1
+                  name: "Moscow"
+                  coordinates:
+                    x: 55
+                    y: 37.6
+                  creationDate: "2022-01-15"
+                  area: 2561
+                  population: 12635466
+                  metersAboveSeaLevel: 147.5
+                  timezone: 3.0
+                  capital: true
+                  climate: "HUMIDCONTINENTAL"
+                  governor:
+                    birthday: "1967-10-21T00:00:00Z"
+                newestCity:
+                  id: 3
+                  name: "Tokyo"
+                  coordinates:
+                    x: 35
+                    y: 139.7
+                  creationDate: "2023-02-28"
+                  area: 2194
+                  population: 13960000
+                  metersAboveSeaLevel: 40.0
+                  timezone: 9.0
+                  capital: true
+                  climate: "HUMIDSUBTROPICAL"
+                  governor:
+                    birthday: "1972-07-08T00:00:00Z"
+                distance: 7478.32
+                unit: "km"
+        '401':
+          description: Unauthorized - authentication required
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '500':
-          description: Error communicating with City service
+              example:
+                timestamp: "2023-10-20T16:27:55.789Z"
+                status: 401
+                error: "Unauthorized"
+                message: "Authentication credentials are required to access this resource"
+                path: "/api/v1/route/calculate/between-oldest-and-newest"
+        '403':
+          description: Forbidden - insufficient permissions
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T16:28:11.321Z"
+                status: 403
+                error: "Forbidden"
+                message: "User does not have permission to access this advanced routing feature"
+                path: "/api/v1/route/calculate/between-oldest-and-newest"
+        '429':
+          description: Too Many Requests - rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T15:19:22.789Z"
+                status: 429
+                error: "Too Many Requests"
+                message: "Rate limit exceeded: maximum 100 requests per minute allowed. Try again in 37 seconds."
+                path: "/api/v1/route/calculate/between-oldest-and-newest"
+        '451':
+          description: Unavailable For Legal Reasons
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                timestamp: "2023-10-20T16:28:11.321Z"
+                status: 451
+                error: "Unavailable For Legal Reasons"
+                message: "Route calculation through internationally disputed territory is disabled due to ongoing diplomatic negotiations. Status will be updated following UN resolution #2023/42."
+                path: "/api/v1/route/calculate/between-oldest-and-newest"
 
 components:
   schemas:
@@ -135,10 +261,20 @@ components:
           description: Whether the city is a capital
         climate:
           type: string
-          enum: [MONSOON, TROPICAL_SAVANNA, HUMIDSUBTROPICAL, HUMIDCONTINENTAL, DESERT]
           description: Climate type of the city
         governor:
           $ref: '#/components/schemas/Human'
+      required:
+        - id
+        - name
+        - coordinates
+        - creationDate
+        - area
+        - population
+        - timezone
+        - capital
+        - climate
+        - governor
     
     Coordinates:
       type: object
@@ -151,6 +287,9 @@ components:
           type: number
           format: double
           description: Y coordinate
+      required:
+        - x
+        - y
     
     Human:
       type: object
@@ -185,6 +324,13 @@ components:
           type: string
           description: Unit of measurement for distance
           example: "km"
+      required:
+        - originCityId
+        - originCityName
+        - destinationCityId
+        - destinationCityName
+        - distance
+        - unit
     
     RouteDetails:
       type: object
@@ -201,6 +347,11 @@ components:
           type: string
           description: Unit of measurement for distance
           example: "km"
+      required:
+        - oldestCity
+        - newestCity
+        - distance
+        - unit
     
     Error:
       type: object
@@ -208,11 +359,22 @@ components:
         timestamp:
           type: string
           format: date-time
+          description: Time when the error occurred
         status:
           type: integer
+          description: HTTP status code
         error:
           type: string
+          description: Error type
         message:
           type: string
+          description: Detailed error message
         path:
           type: string
+          description: Request path that generated the error
+      required:
+        - timestamp
+        - status
+        - error
+        - message
+        - path
